@@ -1,5 +1,12 @@
 # Build artifacts
 BatteryNag.app/
+BatteryNag-*.zip
+build-arm64
+build-x86_64
+release/
+release-arm64/
+release-x86_64/
+helper/batterynag-helper
 *.o
 *.d
 .DS_Store
