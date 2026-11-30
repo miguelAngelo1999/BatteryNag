@@ -242,7 +242,7 @@ struct ChargeBar: View {
 
             ZStack(alignment: .leading) {
                 // Track
-                RoundedRectangle(cornerRadius: 11)
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .fill(Color.primary.opacity(0.10))
 
                 // Level fill
@@ -311,9 +311,9 @@ struct ChargeBar: View {
                         .offset(x: min(max(w * xf - 22, 6), w - 50), y: 0)
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 11))
+            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 11)
+                RoundedRectangle(cornerRadius: 11, style: .continuous)
                     .stroke(Color.primary.opacity(0.12), lineWidth: 0.75)
             )
             .contentShape(Rectangle())
@@ -431,10 +431,10 @@ private struct FlowNodeCard: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: cornerRadius)
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(Color.primary.opacity(0.065))
                 .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius)
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                         .stroke(Color.primary.opacity(0.11), lineWidth: 0.75)
                 )
             VStack(spacing: 3) {
@@ -449,6 +449,53 @@ private struct FlowNodeCard: View {
                 }
             }
             .padding(.horizontal, 2)
+        }
+    }
+}
+
+// MARK: - Unified crisp flow channel bar
+private struct FlowChannelBar: View {
+    let watts: Double
+    let leadingFill: Color
+    let trailingFill: Color
+    let accentColor: Color
+    var cornerRadius: CGFloat = 10
+    var fontSize: CGFloat = 13.5
+    var isSingle: Bool = false
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [leadingFill, trailingFill],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.primary.opacity(0.10), accentColor.opacity(0.26)],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            ),
+                            lineWidth: 0.75
+                        )
+                )
+
+            Text(String(format: "%.1f W", max(watts, 0)))
+                .font(.system(size: fontSize, weight: isSingle ? .bold : .semibold).monospacedDigit())
+                .foregroundColor(.primary)
+
+            HStack {
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: isSingle ? 11 : 9, weight: .bold))
+                    .foregroundColor(accentColor.opacity(0.50))
+                    .padding(.trailing, 10)
+            }
         }
     }
 }
@@ -476,23 +523,15 @@ private struct SinglePipeFlow: View {
                 FlowNodeCard(icon: leftIcon, label: leftLabel, color: leftColor)
                     .frame(width: nodeW, height: h)
 
-                ZStack {
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(
-                            LinearGradient(
-                                colors: [pipeTint.opacity(0.12), Color.primary.opacity(0.065)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.primary.opacity(0.11), lineWidth: 0.75)
-                        )
-                    Text(String(format: "%.1f W", max(pipeWatts, 0)))
-                        .font(.system(size: 21, weight: .bold).monospacedDigit())
-                        .foregroundColor(.primary)
-                }
+                FlowChannelBar(
+                    watts: pipeWatts,
+                    leadingFill: pipeTint.opacity(0.06),
+                    trailingFill: pipeTint.opacity(0.16),
+                    accentColor: pipeTint,
+                    cornerRadius: 12,
+                    fontSize: 21,
+                    isSingle: true
+                )
                 .frame(width: pipeW, height: h)
 
                 FlowNodeCard(icon: rightIcon, label: nil, color: rightColor)
@@ -515,7 +554,7 @@ private struct SplitChargingPipeFlow: View {
 
     private var topFrac: CGFloat {
         let total = max(battW + systemW, 0.1)
-        return min(0.64, max(0.36, CGFloat(battW / total)))
+        return min(0.62, max(0.38, CGFloat(battW / total)))
     }
 
     var body: some View {
@@ -536,10 +575,21 @@ private struct SplitChargingPipeFlow: View {
                 .frame(width: nodeW, height: h)
 
                 VStack(spacing: vgap) {
-                    taperedPipe(watts: battW, tint: .green, taperRight: false)
-                        .frame(width: pipeW, height: topH)
-                    taperedPipe(watts: systemW, tint: .blue, taperRight: false)
-                        .frame(width: pipeW, height: botH)
+                    FlowChannelBar(
+                        watts: battW,
+                        leadingFill: Color.primary.opacity(0.055),
+                        trailingFill: Color.green.opacity(0.17),
+                        accentColor: .green
+                    )
+                    .frame(width: pipeW, height: topH)
+
+                    FlowChannelBar(
+                        watts: systemW,
+                        leadingFill: Color.primary.opacity(0.055),
+                        trailingFill: Color.blue.opacity(0.17),
+                        accentColor: .blue
+                    )
+                    .frame(width: pipeW, height: botH)
                 }
 
                 VStack(spacing: vgap) {
@@ -550,27 +600,6 @@ private struct SplitChargingPipeFlow: View {
                 }
             }
             .frame(width: w, height: h)
-        }
-    }
-
-    @ViewBuilder
-    private func taperedPipe(watts: Double, tint: Color, taperRight: Bool) -> some View {
-        ZStack {
-            TaperedPipeShape(taperRight: taperRight)
-                .fill(
-                    LinearGradient(
-                        colors: [Color.primary.opacity(0.06), tint.opacity(0.14)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .overlay(
-                    TaperedPipeShape(taperRight: taperRight)
-                        .stroke(Color.primary.opacity(0.11), lineWidth: 0.75)
-                )
-            Text(String(format: "%.1f W", watts))
-                .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                .foregroundColor(.primary)
         }
     }
 }
@@ -587,7 +616,7 @@ private struct DualSourcePipeFlow: View {
 
     private var topFrac: CGFloat {
         let total = max(battW + adapterSupplyW, 0.1)
-        return min(0.64, max(0.36, CGFloat(battW / total)))
+        return min(0.62, max(0.38, CGFloat(battW / total)))
     }
 
     var body: some View {
@@ -613,10 +642,21 @@ private struct DualSourcePipeFlow: View {
                 }
 
                 VStack(spacing: vgap) {
-                    taperedPipe(watts: battW, tint: .orange)
-                        .frame(width: pipeW, height: topH)
-                    taperedPipe(watts: adapterSupplyW, tint: .blue)
-                        .frame(width: pipeW, height: botH)
+                    FlowChannelBar(
+                        watts: battW,
+                        leadingFill: Color.orange.opacity(0.17),
+                        trailingFill: Color.blue.opacity(0.10),
+                        accentColor: .orange
+                    )
+                    .frame(width: pipeW, height: topH)
+
+                    FlowChannelBar(
+                        watts: adapterSupplyW,
+                        leadingFill: Color.primary.opacity(0.055),
+                        trailingFill: Color.blue.opacity(0.17),
+                        accentColor: .blue
+                    )
+                    .frame(width: pipeW, height: botH)
                 }
 
                 FlowNodeCard(icon: "laptopcomputer", label: nil, color: .blue)
@@ -624,71 +664,5 @@ private struct DualSourcePipeFlow: View {
             }
             .frame(width: w, height: h)
         }
-    }
-
-    @ViewBuilder
-    private func taperedPipe(watts: Double, tint: Color) -> some View {
-        ZStack {
-            TaperedPipeShape(taperRight: true)
-                .fill(
-                    LinearGradient(
-                        colors: [tint.opacity(0.14), Color.primary.opacity(0.06)],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .overlay(
-                    TaperedPipeShape(taperRight: true)
-                        .stroke(Color.primary.opacity(0.11), lineWidth: 0.75)
-                )
-            Text(String(format: "%.1f W", watts))
-                .font(.system(size: 13, weight: .semibold).monospacedDigit())
-                .foregroundColor(.primary)
-        }
-    }
-}
-
-// MARK: - Smooth tapered capsule pipe shape (safe for any aspect ratio)
-struct TaperedPipeShape: Shape {
-    var taperRight: Bool = true
-    var narrowHeightFrac: CGFloat = 0.44
-
-    func path(in rect: CGRect) -> Path {
-        guard rect.width > 4, rect.height > 4 else {
-            return Path(roundedRect: rect, cornerRadius: 6)
-        }
-        let w = rect.width
-        let h = rect.height
-        let my = rect.midY
-
-        let wideR = min(h / 2, w * 0.28)
-        let narrowR = min((h * narrowHeightFrac) / 2, w * 0.22)
-
-        let lR = taperRight ? wideR : narrowR
-        let rR = taperRight ? narrowR : wideR
-
-        let lCX = rect.minX + lR
-        let rCX = max(lCX + 2, rect.maxX - rR)
-        let midX = (lCX + rCX) / 2
-
-        let lTop = my - lR
-        let lBot = my + lR
-        let rTop = my - rR
-        let rBot = my + rR
-
-        var p = Path()
-        p.move(to: CGPoint(x: lCX, y: lTop))
-        p.addCurve(to: CGPoint(x: rCX, y: rTop),
-                   control1: CGPoint(x: midX, y: lTop),
-                   control2: CGPoint(x: midX, y: rTop))
-        p.addArc(center: CGPoint(x: rCX, y: my), radius: rR,
-                 startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-        p.addCurve(to: CGPoint(x: lCX, y: lBot),
-                   control1: CGPoint(x: midX, y: rBot),
-                   control2: CGPoint(x: midX, y: lBot))
-        p.addArc(center: CGPoint(x: lCX, y: my), radius: lR,
-                 startAngle: .degrees(90), endAngle: .degrees(-90), clockwise: false)
-        p.closeSubpath()
-        return p
     }
 }

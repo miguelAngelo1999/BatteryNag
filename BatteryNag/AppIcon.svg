@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <!-- Subtle macOS dock drop shadow -->
+    <filter id="iconShadow" x="-8%" y="-6%" width="116%" height="118%">
+      <feDropShadow dx="0" dy="16" stdDeviation="18" flood-color="#000000" flood-opacity="0.30"/>
+    </filter>
+
+    <!-- Squircle background subtle depth gradient -->
+    <linearGradient id="squircleBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#182135"/>
+      <stop offset="100%" stop-color="#101624"/>
+    </linearGradient>
+
+    <!-- Subtle inner top rim highlight for macOS polish -->
+    <linearGradient id="squircleRim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.14"/>
+      <stop offset="18%" stop-color="#FFFFFF" stop-opacity="0.03"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.22"/>
+    </linearGradient>
+
+    <!-- Coral-amber accent gradient (terminal cap & exclamation dot) -->
+    <linearGradient id="coralGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FF825C"/>
+      <stop offset="100%" stop-color="#F56642"/>
+    </linearGradient>
+
+    <!-- Battery outer shell gradient -->
+    <linearGradient id="frameGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#304163"/>
+      <stop offset="100%" stop-color="#24324E"/>
+    </linearGradient>
+
+    <!-- Emerald-to-Electric-Cyan diagonal charge fill -->
+    <linearGradient id="chargeGrad" x1="0.08" y1="0.96" x2="0.92" y2="0.08">
+      <stop offset="0%" stop-color="#24D484"/>
+      <stop offset="48%" stop-color="#27D4B6"/>
+      <stop offset="100%" stop-color="#29CEFD"/>
+    </linearGradient>
+
+    <!-- Soft cyan upward glow from the 80% charge-limit bar -->
+    <linearGradient id="limitUpGlow" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#6DF6FF" stop-opacity="0.78"/>
+      <stop offset="38%" stop-color="#2DD4BF" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#283857" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Soft blur for the luminous 80% limit line -->
+    <filter id="limitBarGlow" x="-15%" y="-180%" width="130%" height="460%">
+      <feGaussianBlur stdDeviation="11" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+
+    <!-- Clip path for battery inner chamber -->
+    <clipPath id="chamberClip">
+      <rect x="382" y="292" width="260" height="474" rx="20" ry="20"/>
+    </clipPath>
+  </defs>
+
+  <!-- 1. Apple macOS Continuous Squircle (824x824 centered in 1024x1024, Apple HIG geometry) -->
+  <g filter="url(#iconShadow)">
+    <path d="M 296,100
+             L 728,100
+             C 796.5,100 830.8,100 858.0,111.5
+             C 886.8,123.7 900.3,137.2 912.5,166.0
+             C 924,193.2 924,227.5 924,296
+             L 924,728
+             C 924,796.5 924,830.8 912.5,858.0
+             C 900.3,886.8 886.8,900.3 858.0,912.5
+             C 830.8,924 796.5,924 728,924
+             L 296,924
+             C 227.5,924 193.2,924 166.0,912.5
+             C 137.2,900.3 123.7,886.8 111.5,858.0
+             C 100,830.8 100,796.5 100,728
+             L 100,296
+             C 100,227.5 100,193.2 111.5,166.0
+             C 123.7,137.2 137.2,123.7 166.0,111.5
+             C 193.2,100 227.5,100 296,100 Z"
+          fill="url(#squircleBg)"/>
+    <path d="M 296,102.5
+             L 728,102.5
+             C 795.8,102.5 829.8,102.5 856.6,113.8
+             C 885.0,125.9 898.1,139.0 910.2,167.4
+             C 921.5,194.2 921.5,228.2 921.5,296
+             L 921.5,728
+             C 921.5,795.8 921.5,829.8 910.2,856.6
+             C 898.1,885.0 885.0,898.1 856.6,910.2
+             C 829.8,921.5 795.8,921.5 728,921.5
+             L 296,921.5
+             C 228.2,921.5 194.2,921.5 167.4,910.2
+             C 139.0,898.1 125.9,885.0 113.8,856.6
+             C 102.5,829.8 102.5,795.8 102.5,728
+             L 102.5,296
+             C 102.5,228.2 102.5,194.2 113.8,167.4
+             C 125.9,139.0 139.0,125.9 167.4,113.8
+             C 194.2,102.5 228.2,102.5 296,102.5 Z"
+          fill="none" stroke="url(#squircleRim)" stroke-width="3.5"/>
+  </g>
+
+  <!-- 2. Coral-Amber Top Battery Terminal Cap -->
+  <path d="M 441,238 L 441,218 C 441,206 450,197 462,197 L 562,197 C 574,197 583,206 583,218 L 583,238 Z"
+        fill="url(#coralGrad)"/>
+
+  <!-- 3. Battery Outer Slate-Navy Frame + Dark Recessed Moat -->
+  <rect x="329" y="238" width="366" height="582" rx="72" ry="72" fill="url(#frameGrad)"/>
+  <rect x="356" y="265" width="312" height="528" rx="46" ry="46" fill="#12192A"/>
+
+  <!-- 4. Battery Inner Chamber (Empty 20% Headroom + 80% Gradient Charge + Limit Glow Bar) -->
+  <g clip-path="url(#chamberClip)">
+    <!-- Uncharged 20% upper chamber -->
+    <rect x="382" y="292" width="260" height="474" fill="#273756"/>
+
+    <!-- Upward glow from the 80% charge-limit threshold -->
+    <rect x="382" y="326" width="260" height="54" fill="url(#limitUpGlow)"/>
+
+    <!-- 80% emerald-to-cyan charge fill -->
+    <rect x="382" y="378" width="260" height="388" fill="url(#chargeGrad)"/>
+
+    <!-- Luminous 80% Charge-Limit Bar -->
+    <rect x="382" y="374" width="260" height="23" fill="#ECFFFF" filter="url(#limitBarGlow)"/>
+    <rect x="382" y="376" width="260" height="18" fill="#F5FFFF"/>
+  </g>
+
+  <!-- 5. Signature Lightning-Bolt-Meets-Exclamation Glyph (Dark Navy Cutout) -->
+  <!-- Top tip extends cleanly through the glowing 80% charge-limit bar -->
+  <path d="M 526,342
+           C 531,341 535,345 534,351
+           L 517,484
+           L 575,484
+           C 583,484 587,492 583,500
+           L 533,618
+           C 529,626 522,630 513,630
+           C 504,630 499,624 500,615
+           L 509,532
+           L 450,532
+           C 441,532 436,523 440,515
+           L 520,346
+           C 522,343 524,342 526,342 Z"
+        fill="#12192A"/>
+
+  <!-- 6. Exclamation Dot (Dark Navy Halo + Vibrant Coral Core) -->
+  <circle cx="512" cy="680" r="36" fill="#12192A"/>
+  <circle cx="512" cy="680" r="20" fill="url(#coralGrad)"/>
+</svg>

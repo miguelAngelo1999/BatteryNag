@@ -36,7 +36,7 @@
 
 #define HELPER_VERSION 2
 #define SOCKET_PATH "/tmp/batterynag-helper.sock"
-#define WATCHDOG_TIMEOUT_SEC 120
+#define WATCHDOG_TIMEOUT_SEC 300
 #define WATCHDOG_POLL_MS 5000
 #define HARD_BATTERY_FLOOR 20
 

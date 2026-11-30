@@ -285,6 +285,12 @@ class BatteryMonitor: ObservableObject {
         self.sailingPaused           = persistedSailingPaused
 
         BatteryMonitor.shared = self
+
+        // Auto-enable launch at login on first run if not previously set
+        if d.object(forKey: "launchAtLogin") == nil {
+            DispatchQueue.main.async { self.setLaunchAtLogin(true) }
+        }
+
         requestNotificationPermission()
         registerPowerAndLifecycleObservers()
         refreshHelperStatus { [weak self] in
@@ -394,7 +400,8 @@ class BatteryMonitor: ObservableObject {
     }
 
     private func startHeartbeatTimer() {
-        heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
+        // 60s interval — well within the 300s helper watchdog window
+        heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             self?.heartbeatAndVerifyHardware()
         }
     }
