@@ -100,6 +100,15 @@ final class HelperClient {
         sendAsync("heartbeat", completion: completion)
     }
 
+    // Send magsafe_led command (best-effort — no-ops if hardware unsupported)
+    func sendMagSafeLED(_ value: Int) {
+        sendAsync("magsafe_led \(value)") { _ in }  // fire-and-forget
+    }
+
+    func sendMagSafeAuto() {
+        sendAsync("magsafe_auto") { _ in }  // fire-and-forget
+    }
+
     // Synchronous allow used strictly during app termination so hardware is restored before exit.
     @discardableResult
     func allowSync() -> HelperStatus {

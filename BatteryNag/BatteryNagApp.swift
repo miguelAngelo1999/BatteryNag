@@ -54,6 +54,8 @@ struct BatteryNagApp: App {
                         .font(.system(size: 11, weight: .medium).monospacedDigit())
                 }
             }
+            // Blink the icon when actively discharging (like MagSafe LED)
+            .opacity(batteryMonitor.isAdapterCutByUs && batteryMonitor.dischargePulse ? 0.4 : 1.0)
         }
         .menuBarExtraStyle(.window)
 

@@ -232,10 +232,14 @@ class BatteryMonitor: ObservableObject {
     private var energyTimer: Timer?
     private var powerTimer: Timer?     // fast 2s refresh for power flow UI
     private var heartbeatTimer: Timer? // 20s watchdog heartbeat & drift check
+    private var pulseTimer: Timer?     // 1s LED-blink pulse when discharging
     private var hasNaggedThisCycle = false
     private let synthesizer = NSSpeechSynthesizer()
 
     // MARK: - Computed
+    // Toggles every ~1s when discharging — visual equivalent of MagSafe LED blink
+    @Published var dischargePulse: Bool = false
+
     var menuBarIcon: String {
         if topUpActive || isCharging { return "battery.100.bolt" }
         if batteryLevel <= criticalThreshold { return "battery.0" }
@@ -308,11 +312,13 @@ class BatteryMonitor: ObservableObject {
         startEnergyTimer()
         startPowerTimer()
         startHeartbeatTimer()
+        startPulseTimer()
         refreshPowerTelemetry()
         checkCalibrationReminder()
     }
 
     deinit {
+        pulseTimer?.invalidate()
         if let src = powerSourceRunLoopSource {
             CFRunLoopRemoveSource(CFRunLoopGetMain(), src, .defaultMode)
         }
@@ -403,6 +409,21 @@ class BatteryMonitor: ObservableObject {
         // 60s interval — well within the 300s helper watchdog window
         heartbeatTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             self?.heartbeatAndVerifyHardware()
+        }
+    }
+
+    private func startPulseTimer() {
+        // 1s pulse to blink menu bar icon (and attempt MagSafe LED) during discharge
+        pulseTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            let discharging = self.isAdapterCutByUs
+            DispatchQueue.main.async {
+                if discharging {
+                    self.dischargePulse.toggle()
+                } else if self.dischargePulse {
+                    self.dischargePulse = false
+                }
+            }
         }
     }
 

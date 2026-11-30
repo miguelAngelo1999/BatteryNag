@@ -117,6 +117,72 @@ static bool g_discharging = false;
 static int g_bclm_limit = 100;
 static time_t g_last_heartbeat = 0;
 
+static void log_msg(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+
+/*
+ * MagSafe LED control via SMC struct method.
+ * Based on reverse engineering of AlDente's AppleHPMTransport:
+ *   - Uses AppleSMC connection (already open in g_smc)
+ *   - IOConnectCallStructMethod selector 2, 0x50-byte struct
+ *   - struct[0x00] = port descriptor (IOAccessoryPrimaryDevicePort)
+ *   - struct[0x2a] = command register = 6
+ *   - struct[0x30] = LED data byte
+ * LED data values (best-effort, may vary by hardware revision):
+ *   0x00 = automatic (follow charging state: green=charging, off=idle)
+ *   0x01 = solid orange
+ *   0x02 = blink orange  <- used when discharging to show adapter is bypassed
+ *   0x03 = off
+ */
+#define MAGSAFE_PORT_DESCRIPTOR 261  /* IOAccessoryPrimaryDevicePort from ioreg */
+#define MAGSAFE_LED_AUTO    0x00
+#define MAGSAFE_LED_ORANGE  0x01
+#define MAGSAFE_LED_BLINK   0x02
+#define MAGSAFE_LED_OFF     0x03
+
+static uint32_t g_magsafe_port_desc = 0;  /* 0 = not found/not supported */
+
+/* Find the Port-MagSafe 3 port descriptor from IOKit registry */
+static void probe_magsafe_port(void) {
+    CFMutableDictionaryRef matching = IOServiceMatching("AppleTCControllerType11");
+    if (!matching) return;
+    io_service_t svc = IOServiceGetMatchingService(kIOMainPortDefault, matching);
+    if (svc == IO_OBJECT_NULL) {
+        log_msg("MagSafe LED: no AppleTCControllerType11 port (not MagSafe machine or not connected)");
+        return;
+    }
+    CFNumberRef portRef = (CFNumberRef)IORegistryEntryCreateCFProperty(
+        svc, CFSTR("IOAccessoryPrimaryDevicePort"), kCFAllocatorDefault, 0);
+    if (portRef) {
+        int port = 0;
+        CFNumberGetValue(portRef, kCFNumberIntType, &port);
+        CFRelease(portRef);
+        g_magsafe_port_desc = (uint32_t)port;
+        log_msg("MagSafe LED: found Port-MagSafe 3 port descriptor=%u", g_magsafe_port_desc);
+    }
+    IOObjectRelease(svc);
+}
+
+/* Set MagSafe LED state via SMC struct method */
+static bool set_magsafe_led(uint8_t led_value) {
+    if (!g_smc || !g_magsafe_port_desc) return false;
+    uint8_t in_struct[0x50];
+    uint8_t out_struct[0x50];
+    memset(in_struct, 0, sizeof(in_struct));
+    memset(out_struct, 0, sizeof(out_struct));
+    *((uint32_t*)&in_struct[0x00]) = g_magsafe_port_desc;
+    in_struct[0x2a] = 0x06;  /* command register */
+    in_struct[0x30] = led_value;
+    size_t out_size = sizeof(out_struct);
+    kern_return_t kr = IOConnectCallStructMethod(g_smc, 2, in_struct, sizeof(in_struct),
+                                                  out_struct, &out_size);
+    if (kr != KERN_SUCCESS) {
+        log_msg("MagSafe LED: write 0x%02x failed kr=0x%x", led_value, kr);
+        return false;
+    }
+    log_msg("MagSafe LED: set 0x%02x", led_value);
+    return true;
+}
+
 static void log_msg(const char *fmt, ...) {
     time_t now = time(NULL);
     struct tm tmbuf;
@@ -361,6 +427,8 @@ static bool write_discharge_state(bool enable, char *errbuf, size_t errlen) {
     if (g_backend == BACKEND_CHIE || g_backend == BACKEND_CH0I) {
         g_inhibited = enable;
     }
+    /* Blink MagSafe LED orange when discharging, restore auto otherwise */
+    set_magsafe_led(enable ? MAGSAFE_LED_BLINK : MAGSAFE_LED_AUTO);
     log_msg("SMC %s -> 0x%02x (verify=0x%02x)", key, val, check);
     return true;
 }
@@ -610,6 +678,27 @@ static void handle_client(int fd) {
                 format_status(resp, sizeof(resp));
             }
         }
+    } else if (strncmp(buf, "magsafe_led ", 12) == 0) {
+        int val = atoi(buf + 12);
+        if (val < 0 || val > 3) {
+            snprintf(resp, sizeof(resp), "err msg=invalid_led_value\n");
+        } else {
+            if (!g_magsafe_port_desc) {
+                snprintf(resp, sizeof(resp), "ok magsafe=unsupported\n");
+            } else if (set_magsafe_led((uint8_t)val)) {
+                snprintf(resp, sizeof(resp), "ok magsafe_led=%d\n", val);
+            } else {
+                snprintf(resp, sizeof(resp), "err msg=magsafe_led_write_failed\n");
+            }
+        }
+    } else if (strcmp(buf, "magsafe_auto") == 0) {
+        if (!g_magsafe_port_desc) {
+            snprintf(resp, sizeof(resp), "ok magsafe=unsupported\n");
+        } else if (set_magsafe_led(MAGSAFE_LED_AUTO)) {
+            snprintf(resp, sizeof(resp), "ok magsafe_led=auto\n");
+        } else {
+            snprintf(resp, sizeof(resp), "err msg=magsafe_auto_failed\n");
+        }
     } else {
         snprintf(resp, sizeof(resp), "err msg=unknown_command\n");
     }
@@ -645,6 +734,7 @@ int main(int argc, char **argv) {
         return 1;
     }
     probe_smc_capabilities();
+    probe_magsafe_port();
     g_last_heartbeat = time(NULL);
 
     /* Ensure clean state on startup */
