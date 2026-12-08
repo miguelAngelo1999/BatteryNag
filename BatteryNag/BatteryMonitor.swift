@@ -413,18 +413,8 @@ class BatteryMonitor: ObservableObject {
     }
 
     private func startPulseTimer() {
-        // 1s pulse to blink menu bar icon (and attempt MagSafe LED) during discharge
-        pulseTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            guard let self = self else { return }
-            let discharging = self.isAdapterCutByUs
-            DispatchQueue.main.async {
-                if discharging {
-                    self.dischargePulse.toggle()
-                } else if self.dischargePulse {
-                    self.dischargePulse = false
-                }
-            }
-        }
+        // Disabled: 1Hz menu-bar blinking forces macOS MenuBarAgent to re-layout and animate
+        // all status items every second while sailing/discharging. Using static dim opacity instead.
     }
 
     // Feeds the helper's safety watchdog and detects any SMC firmware drift

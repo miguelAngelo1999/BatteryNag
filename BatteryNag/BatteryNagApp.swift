@@ -44,7 +44,7 @@ struct BatteryNagApp: App {
                 .frame(width: 320)
         } label: {
             HStack(spacing: 3) {
-                if let img = loadMenuBarIcon() {
+                if let img = Self.cachedMenuBarIcon {
                     Image(nsImage: img)
                 } else {
                     Image(systemName: batteryMonitor.menuBarIcon)
@@ -52,10 +52,11 @@ struct BatteryNagApp: App {
                 if batteryMonitor.showPercentageInMenuBar {
                     Text("\(batteryMonitor.batteryLevel)%")
                         .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .frame(minWidth: 28, alignment: .trailing)
                 }
             }
-            // Blink the icon when actively discharging (like MagSafe LED)
-            .opacity(batteryMonitor.isAdapterCutByUs && batteryMonitor.dischargePulse ? 0.4 : 1.0)
+            // Static dimmed indicator during discharge (no 1Hz blink — avoids thrashing MenuBarAgent)
+            .opacity(batteryMonitor.isAdapterCutByUs ? 0.65 : 1.0)
         }
         .menuBarExtraStyle(.window)
 
@@ -71,13 +72,13 @@ struct BatteryNagApp: App {
         .defaultSize(width: 820, height: 580)
     }
 
-    private func loadMenuBarIcon() -> NSImage? {
+    private static let cachedMenuBarIcon: NSImage? = {
         guard let path = Bundle.main.resourcePath.map({ $0 + "/MenuBarIcon.png" }),
               let image = NSImage(contentsOfFile: path) else { return nil }
         image.size = NSSize(width: 18, height: 18)
         image.isTemplate = true
         return image
-    }
+    }()
 }
 
 class AppDelegate: NSObject, NSApplicationDelegate {
